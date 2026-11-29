@@ -13,3 +13,14 @@
 - Never commit `.env`, API keys, tokens, or credentials.
 - Local pre-commit: `git config core.hooksPath .githooks` (once per clone). The hook runs gitleaks on staged changes.
 - Public verification files (e.g. Brave Rewards `.well-known/brave-rewards-verification.txt`) are intentionally public; they are allowlisted in `.gitleaks.toml`.
+
+## SEO
+
+Cursor rules under `.cursor/rules/`:
+
+- `seo-indexability.mdc` — crawl/index invariants (always on)
+- `seo-audit-workflow.mdc` — audits, GSC evidence, AI vs Google SEO
+- `seo-tech-cwv.mdc` — theme CWV / on-page when editing `.hbs`/CSS/JS
+- `seo-vps-server.mdc` — VPS reverse-proxy, cache, headers after self-host
+
+Dated notes: `docs/seo/`. Do not invent a new robots/sitemap strategy without reading those and the indexability rule first.

@@ -1,0 +1,26 @@
+---
+description: Ghost dual-host crawl/index invariants — robots, sitemaps, noindex, hreflang (themarfa)
+alwaysApply: true
+---
+
+# SEO indexability (Blogtheme / themarfa)
+
+Ghost theme for **RU** `blog.themarfa.name` and **EN** `en.blog.themarfa.name`. HTML is the search canonical; `*.md` / `llms.txt` are for AI crawlers only.
+
+## Never regress these controls
+
+1. **`robots.txt`** — one theme file for both hosts. Do **not** add `Sitemap:` lines (cross-host URLs break Yandex `ERROR_IN_ROBOTS_TXT`). Discovery = GSC + Yandex **user-added** `sitemap-posts.xml` / `sitemap-pages.xml` per host.
+2. **Do not submit Ghost `sitemap.xml` index** (it pulls tags/authors). Keep only posts + pages sitemaps.
+3. **Disallow / noindex thin hubs**: `/tag/`, `/author/` (robots + `meta robots` on tag/author templates). Do not put homepage internal links to `/tag/`.
+4. **Search bots**: Disallow `/*.md$`, `/llms.txt`, `/llms-full.txt`. **AI bots** may keep `Allow` for those paths.
+5. **Private / noise**: Disallow `/ghost/`, `/p/`, `/email/`, `/r/`, webmentions; member pages + verification pages stay `noindex`.
+6. **hreflang**: each locale self-canonical; never cross-locale canonical. Reciprocal pairs; valid BCP-47 (`en`, `ru` — not `en-UK`). Homepage alternates live in `partials/hreflang.hbs`; post pairs via code injection — do not invent broken pairs.
+7. **Breadcrumb / schema URLs** must not point at Disallow/noindex paths (e.g. `/tag/`).
+
+## Priority when changing SEO
+
+Crawlability → indexation → technical/CWV → on-page → content quality. Do not “fix ranking” while Manual actions / Security / mass “Crawled — not indexed” are open.
+
+## Evidence
+
+Read latest notes under `docs/seo/` before inventing a new sitemap/robots strategy. Prefer Search Console MCP (`user-searchconsole-ai`) over guesses; do not claim index counts without data.

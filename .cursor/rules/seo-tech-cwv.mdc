@@ -1,0 +1,34 @@
+---
+description: Theme technical SEO + Core Web Vitals for Ghost Handlebars/CSS/JS
+globs: "**/*.{hbs,css,js,scss}"
+alwaysApply: false
+---
+
+# Theme technical SEO & CWV
+
+Apply when editing templates, CSS, or JS. Goals from seo-landing tech SEO, adapted for Ghost (not a static single-file landing).
+
+## Targets (lab goals, not guarantees)
+
+- LCP < 2.5s · INP < 200ms · CLS < 0.1
+- Prefer field/CrUX or PSI over celebrating a one-off Lighthouse score
+
+## HTML / templates
+
+- Preserve semantic landmarks; one clear `h1` per view.
+- Ghost `{{ghost_head}}` owns many metas — extend via partials (`schema-ai`, `hreflang`, OG helpers), don’t duplicate conflicting canonical/robots.
+- JSON-LD only for **confirmed** facts (`partials/schema-ai.hbs`: BreadcrumbList; HowTo/FAQ only with `#howto` / `#faq`). No fake FAQ/HowTo markup.
+- Images: width/height or aspect-ratio reserved; `loading="lazy"` below the fold only; LCP image never lazy — use `fetchpriority="high"` when it is the hero.
+- Third-party embeds (YouTube, maps, heavy widgets): facade / click-to-load; no iframe on first paint when avoidable.
+- Keep `rel="noopener noreferrer"` on `target="_blank"`.
+
+## CSS / JS / fonts
+
+- Do not preload the full JS bundle ahead of LCP (current pattern: preload CSS, `async` JS).
+- Avoid new render-blocking CSS/JS; defer non-critical work.
+- Fonts: if Google Fonts stay, keep `display=optional` + metric-matched fallback (CLS). Prefer self-hosting fonts on VPS when touching font delivery.
+- Do not add new heavy front-end libraries for cosmetics.
+
+## Validation after meaningful front-end SEO changes
+
+Smoke the affected templates; for CWV-sensitive edits, note PSI/CrUX before claiming improvement. Schema changes → Rich Results Test on a real post URL.

@@ -1,0 +1,35 @@
+---
+description: SEO audit / indexability analysis — GSC evidence, priority order, AI-SEO vs Google
+alwaysApply: false
+---
+
+# SEO audit workflow
+
+Use when auditing SEO, indexability, traffic drops, canonicals/hreflang/redirects, or preparing post-VPS checks. Distilled from marketingskills `seo-audit` / `ai-seo` + this site’s GSC history.
+
+## Before diagnosing
+
+1. Skim `docs/seo/` (newest audit / indexing actions first).
+2. Site type: bilingual Ghost blog — goals = indexable HTML posts/pages, RU recovery, EN indexation > 0.
+3. If Search Console MCP is available: `list_properties` → exact `site_url` → baseline/analytics only after the user picks the property. Tie recommendations to GSC evidence, not generic checklists.
+
+## Audit order
+
+1. **Crawl & index** — robots, sitemaps (posts/pages only), noindex/canonical conflicts, redirect chains, soft 404s, Disallow vs linked URLs.
+2. **Technical** — HTTPS, TTFB, CWV (LCP/INP/CLS), mobile, mixed content.
+3. **On-page** — title/description, headings, internal links to indexable URLs only.
+4. **Content quality** — thin/duplicate, stale how-tos, Featured evergreen on homepage.
+5. **Authority** — only after foundations are sound.
+
+## Schema detection
+
+`web_fetch` / markdown conversion often strip JSON-LD. Verify schema with browser/`document.querySelectorAll('script[type="application/ld+json"]')`, Rich Results Test, or rendered HTML — not curl alone.
+
+## AI search (AEO) vs Google
+
+- **Google AI Overviews**: people-first SEO + indexability; no special files required; do not invent “AI-only” thin pages.
+- **Other engines**: extractable structure, accurate schema, optional `llms.txt` for AI bots — keep HTML canonical for Google/Bing/Yandex (see `seo-indexability`).
+
+## Reporting
+
+Facts vs hypotheses. Name exact URLs/reports. Prefer few high-impact fixes (Featured indexable posts, sitemap sync, clear Manual/Security) over mass reindex requests. Cap selective reindex asks (e.g. 3–5 strong EN URLs) until coverage moves.

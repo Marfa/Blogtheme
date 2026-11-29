@@ -1,0 +1,43 @@
+---
+description: VPS / reverse-proxy SEO hosting — cache, compression, security headers, Ghost
+alwaysApply: false
+---
+
+# VPS server SEO config (post Ghost(Pro) → self-host)
+
+Use when planning or implementing Nginx/Caddy/Apache in front of Ghost on a VPS. Distilled from seo-landing `server-config.md`, tuned for Ghost.
+
+## Host & TLS
+
+- One canonical host per locale (`blog.` / `en.blog.`); HTTP→HTTPS; www/non-www consistency; no mixed content.
+- Enable HSTS only after HTTPS is stable on all public hosts (stage carefully).
+- Preserve Ghost redirects (`redirects.yaml`) — migration must not drop 301 maps.
+
+## Compression & cache
+
+- Prefer Brotli + gzip fallback; if Brotli module missing, gzip-only and document it — never ship config that fails `nginx -t`.
+- HTML / Ghost pages: short cache or revalidate (`must-revalidate`); never long-cache HTML as immutable.
+- Fingerprinted theme assets only may use long `max-age` + `immutable`. Stable asset URLs → revalidate (`no-cache`), not immutable.
+- `robots.txt` and sitemap XML: **no-cache** / must-revalidate so crawlers see policy changes quickly.
+
+## Security headers (every response path)
+
+Set (and re-include under Nginx locations that add their own `add_header`):
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY` (or CSP `frame-ancestors` if you replace it deliberately)
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy` locking unused sensors
+- Plan CSP incrementally; don’t break Ghost Admin or needed embeds in one shot
+
+Optional later: `X-Robots-Tag` for `*.md` / `llms.txt` if the origin can set it (theme-only Disallow remains the fallback).
+
+## SEO-specific reverse-proxy checks
+
+- Correct `Host` / `X-Forwarded-Proto` so Ghost canonicals and sitemaps stay HTTPS on the public host.
+- Separate RU/EN vhosts or server blocks; do not cross-serve locales.
+- After cutover: verify live `robots.txt`, `sitemap-posts.xml` / `sitemap-pages.xml`, sample post canonical + hreflang, TTFB, and GSC crawl stats — update `docs/seo/` with dated notes.
+
+## Out of scope for theme-only PRs
+
+Do not invent production Nginx files in the theme zip unless the user asked for server config artifacts. Prefer a short `docs/seo/` or `SERVER-SETUP.md` checklist when delivering VPS guidance.
