@@ -54,8 +54,7 @@
 - [ ] Проверить members, посты, страницы, теги после импорта
 
 ### 6. Интеграции
-- [ ] Members / Stripe
-- [ ] Newsletter
+- [ ] Members / Newsletter (без Stripe — не переносим)
 - [ ] SMTP для транзакционных писем (у Pro было из коробки)
 
 ### 7. SEO после cutover
