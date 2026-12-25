@@ -21,8 +21,9 @@ for (const base of searchPaths) {
 }
 
 if (!indexPath) {
-  console.error('extract-zip not installed');
-  process.exit(1);
+  // gscan 6.8 / @tryghost/zip 4 extract with yauzl and no longer install extract-zip.
+  console.log('extract-zip not installed; skip assert');
+  process.exit(0);
 }
 
 const src = fs.readFileSync(indexPath, 'utf8');
