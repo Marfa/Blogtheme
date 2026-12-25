@@ -44,7 +44,7 @@
     "feather-icons": "^4.29.2",
     "fitvids": "^2.1.1",
     "fslightbox": "^3.7.5",
-    "gscan": "^6.6.0",
+    "gscan": "^6.8.0",
     "gulp": "^5.0.1",
     "gulp-babel": "^8.1.0",
     "gulp-concat": "^2.6.1",
@@ -74,10 +74,10 @@
     "minimatch@3": {
       "brace-expansion": "1.1.21"
     },
-    "minimatch@10": "11.0.5",
+    "minimatch@10": "11.0.23",
     "immutable": "4.3.9",
     "source-map-js": "1.2.2",
-    "postcss-selector-parser": "7.1.6"
+    "postcss-selector-parser": "7.2.1"
   },
   "config": {
     "custom": {
