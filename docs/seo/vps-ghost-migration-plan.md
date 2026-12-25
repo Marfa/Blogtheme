@@ -1,43 +1,53 @@
 # VPS Ghost migration plan — RU + EN
 
 **Hosts:** `blog.themarfa.name` (RU), `en.blog.themarfa.name` (EN)  
-**Goal:** полный перенос обоих сайтов с Ghost(Pro) на свой VPS  
-**Related:** `.cursor/rules/seo-vps-server.mdc`, `seo-indexability.mdc`  
-**Cloudflare:** после VPS включить proxy на `blog.` и `en.blog.`; на Ghost(Pro) записи блогов не проксировать.
+**Goal:** полный перенос обоих сайтов с Ghost(Pro) на текущий VPS бота (`bot.themarfa.name`)  
+**Related:** `.cursor/rules/seo-vps-server.mdc`, `seo-indexability.mdc`; blog бота — отдельный Ghost, план в репо twitch-telegram-bot `docs/todo-ghost-blog-artalk.md`  
+**Cloudflare:** после VPS включить proxy на `blog.` и `en.blog.`; на Ghost(Pro) записи блогов не проксировать.  
+**Не смешивать** RU, EN и blog бота в один инстанс Ghost.
 
 ---
 
 ## Рекомендуемая конфигурация VPS
 
+Хост — VPS бота `bot.themarfa.name`. Апгрейд **2026-12-25** до **`v2-mini`**: 4 vCPU / 7.7 GiB / FS 118 GB (раздел расширен онлайн). После prune: swap 0, `/` 19/118 GB. На нём остаются bot, Postgres, FreshRSS, Vikunja, Artalk и соседние сервисы; рядом поднимаются Ghost RU, Ghost EN и Ghost blog бота.
+
 | Уровень | Тариф | Спеки | Когда брать |
 | --- | --- | --- | --- |
-| Абсолютный минимум | `v2-nano` / `v3-nano` | 2 vCPU / 4 GB / 60 GB NVMe | Низкий–средний трафик, мало медиа |
-| Практичный минимум | `v2-mini` / `v3-mini` | 4 vCPU / **8 GB** / **120 GB** NVMe | Перенос с запасом (рекомендуется) |
-| Избыточно | `medium` / `heavy` | 8+ vCPU / 16–32 GB | Только при высоком трафике / тяжёлых extras |
+| Сейчас | **`v2-mini`** | 4 vCPU / **8 GB** / **120 GB** NVMe | текущий стек + 3 Ghost + запас |
+| Запасной апгрейд | `v2-medium` | 8 vCPU / 16 GB / 160 GB NVMe | после импорта: available RAM стабильно <1.5 GB **или** диск >70% |
 
-**Почему 4 GB минимум:** 2× Ghost (~300–500 MB каждый) + MySQL 8 (~0.5–1.5 GB) + Nginx/Caddy + OS ≈ 2–3.5 GB в покое.  
-**Диск 60 GB** ок, если медиа + БД + 1–2 бэкапа укладываются с запасом; иначе 120 GB.
+**Почему 8 GB:** текущий стек ≈2–2.5 GB + 3× Ghost (~300–500 MB каждый) + один MySQL 8 (~0.5–1.5 GB) ≈ 3.5–5.5 GB в покое, пик ≈5–6.5 GB.  
+**Почему 120 GB:** занято ≈19 GB после prune; медиа RU+EN по публичным CDN — порядок 15–40 GB на диске Ghost (`_o` + ресайзы). Полные бэкапы `content/` держать off-server.
 
 Официально Ghost: ≥ 1 GB RAM на инстанс; Ubuntu 22.04/24.04 LTS; MySQL 8; Nginx; Node 22/24 (Ghost-CLI) или Docker Compose.
+
+Сделано 2026-12-25: апгрейд VPS, bot `mem_limit` **384m → 768m**, Docker build cache и journal prune (диск 28 GB → 19 GB). Ghost этот мусор не возвращает; после cutover prune не повторять.
+
+Ещё до cutover блогов:
+
+- MySQL — **один** инстанс на VPS, отдельная БД на каждый Ghost (RU / EN / blog бота), не шарить с Postgres бота.
 
 ---
 
 ## Чеклист переноса
 
 ### 1. Выбор VPS
-- [ ] Выбрать тариф: минимум nano (2/4/60), предпочтительно mini (4/8/120)
-- [ ] Ubuntu 22.04 или 24.04 LTS
+- [x] Апгрейд текущего `bot.themarfa.name` до **`v2-mini`** (4 vCPU / 7.7 GiB / FS 118 GB) — 2026-12-25; `v2-medium` только если после импорта не пройдёт порог RAM/диска
+- [x] Ubuntu 22.04 или 24.04 LTS (уже на хосте)
+- [x] После апгрейда: `bot` `mem_limit` 384m → 768m
+- [x] Подчистить Docker build cache и journal — 2026-12-25; после Ghost не повторять
 
 ### 2. Базовая настройка сервера
 - [ ] SSH только по ключу; отключить root/password login
 - [ ] Firewall (UFW): 22, 80, 443
-- [ ] Swap 1–2 GB (обязательно на 4 GB RAM)
+- [ ] Swap 1–2 GB как страховка (после апгрейда swap 1 GB, сейчас не используется)
 - [ ] Обновления OS
 
 ### 3. Стек
-- [ ] MySQL 8.0 / 8.4 (`mysql_secure_installation`)
-- [ ] Nginx или Caddy (TLS + reverse proxy)
-- [ ] 2× Ghost (отдельные инстансы, отдельные БД)
+- [ ] MySQL 8.0 / 8.4 — **один** инстанс (`mysql_secure_installation`)
+- [ ] Nginx (уже на хосте) как TLS + reverse proxy; не ставить второй edge
+- [ ] 2× Ghost для RU/EN (отдельные инстансы, отдельные БД) + отдельный Ghost blog бота, если он уже в этом же переезде
 - [ ] Node 22/24 LTS (Ghost-CLI) **или** Docker Compose
 
 ### 4. DNS и TLS
@@ -70,9 +80,9 @@
 - [ ] GSC / Yandex: crawl stats после переключения; заметка в `docs/seo/`
 
 ### 8. Операционка
-- [ ] Автобэкап БД + `content/` off-server
+- [ ] Автобэкап БД + `content/` off-server (полную копию архива на 120 GB локально не держать)
 - [ ] CDN / кэш перед Ghost (масштаб = кэш, не больше CPU)
-- [ ] Мониторинг диска и RAM
+- [ ] Мониторинг диска и RAM; после импорта при available RAM <1.5 GB или диске >70% — resize до `v2-medium`
 - [ ] Регулярные обновления OS / Ghost
 
 ---
@@ -92,7 +102,7 @@
 
 ### Порядок cutover
 
-1. Поднять VPS, выпустить origin TLS (Let’s Encrypt) на оба hostname, DNS пока серый.
+1. ~~Апгрейд текущего VPS бота до `v2-mini`~~ (сделано 2026-12-25), выпустить origin TLS (Let’s Encrypt) на оба hostname, DNS пока серый.
 2. Проверить RU/EN, admin, members, `robots.txt`, `sitemap-posts.xml` / `sitemap-pages.xml`, canonical + hreflang.
 3. Выпустить edge-сертификат для `en.blog.themarfa.name`: Advanced Certificate Manager + Total TLS, либо отдельный advanced/custom cert. Без этого orange cloud на EN даст ошибку сертификата в браузере.
 4. Не менять зонный SSL Flexible на Full (strict) целиком, пока apex origin отдаёт чужой сертификат. Для блогов поставить Configuration Rule: hostname `blog.themarfa.name` / `en.blog.themarfa.name` → SSL **Strict**.
