@@ -6,7 +6,7 @@
  *   node scripts/revert-guest-authors.js
  *   node scripts/revert-guest-authors.js --dry-run
  *
- * Needs: GHOST_ADMIN_API_URL + GHOST_ADMIN_API_KEY (*.ghost.io)
+ * Needs: GHOST_ADMIN_API_URL + GHOST_ADMIN_API_KEY (self-hosted blog host)
  */
 const crypto = require('crypto');
 

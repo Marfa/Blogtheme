@@ -6,22 +6,22 @@ One Blogtheme zip deploys to both Ghost instances. Differences are Design settin
 
 | Site | Admin API host | Publication language | `artalk_site_name` | `show_ad_banner` |
 |------|----------------|----------------------|--------------------|------------------|
-| RU `blog.themarfa.name` | `https://test1574.ghost.io` | **`ru`** (required after locale split) | `All-in-One Person` (default) | on (default) |
-| EN `en.blog.themarfa.name` | `https://enaip.ghost.io` | `en` | `All-in-One Person EN` | **off** |
+| RU `blog.themarfa.name` | `https://blog.themarfa.name` | **`ru`** (required after locale split) | `All-in-One Person` (default) | on (default) |
+| EN `en.blog.themarfa.name` | `https://en.blog.themarfa.name` | `en` | `All-in-One Person EN` | **off** |
 
-Use `*.ghost.io` for Admin API theme upload — custom domains drop `Authorization`.
+After the 2026-12-29 VPS cutover, Admin API calls go to the self-hosted custom domains. `*.ghost.io` still reaches the old Ghost(Pro) apps and must not be used for deploys. The self-hosted Nginx/Cloudflare path forwards `Authorization`.
 
 ## GitHub secrets (dual deploy)
 
 Already used for RU:
 
-- `GHOST_ADMIN_API_URL` → `https://test1574.ghost.io`
-- `GHOST_ADMIN_API_KEY`
+- `GHOST_ADMIN_API_URL` → `https://blog.themarfa.name`
+- `GHOST_ADMIN_API_KEY` → VPS integration **GitHub Theme Deploy**
 
-Add for EN (workflow skips EN deploy until key is set):
+EN (workflow skips EN deploy until key is set):
 
-- `GHOST_EN_ADMIN_API_URL` → `https://enaip.ghost.io`
-- `GHOST_EN_ADMIN_API_KEY` → Integration Admin API key
+- `GHOST_EN_ADMIN_API_URL` → `https://en.blog.themarfa.name`
+- `GHOST_EN_ADMIN_API_KEY` → VPS integration **GitHub Theme Deploy**
 
 Until EN secrets exist, download the `joben-theme` artifact from Actions and upload manually in Ghost EN Admin → Design → Change theme.
 
@@ -37,7 +37,7 @@ Until EN secrets exist, download the `joben-theme` artifact from Actions and upl
 
 ```bash
 # Option A: fetch from Admin API
-set GHOST_ADMIN_API_URL=https://enaip.ghost.io
+set GHOST_ADMIN_API_URL=https://en.blog.themarfa.name
 set GHOST_ADMIN_API_KEY=id:secret
 node scripts/ghost-comments-to-artrans.js --fetch --out en.artrans.json
 

@@ -17,23 +17,6 @@
             title="{{t "Upgrade"}}" aria-label="{{t "Upgrade"}}">
             {{t "Upgrade"}}
           </a>
-        {{else}}
-          {{#if @custom.hero_form}}
-            <form data-members-form="subscribe">
-              <input data-members-email aria-labelledby="subscribe" 
-                type="email" placeholder="{{t "Your email address"}}" required/>
-              <button class="btn btn--secondary" type="submit" 
-                title="{{t "Subscribe"}}" aria-label="{{t "Subscribe"}}">
-                {{t "Subscribe"}}
-              </button>
-              <a tabindex="0" class="notify notify-success js-notify-close">
-                <div class="container wrapper flex flex-cc">
-                  <div class="notify__msg flex-1">{{t "Great! Check your inbox and click the link to confirm your subscription"}}</div> 
-                  <div class="notify__close js-notify-close">{{>icon name="x" size="xs"}}</div>
-                </div>
-              </a>
-            </form>
-          {{/if}}
         {{/if}}
       </div>
 

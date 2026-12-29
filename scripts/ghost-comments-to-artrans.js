@@ -6,7 +6,7 @@
  *   node scripts/ghost-comments-to-artrans.js --fetch --out en.artrans.json
  *
  * Fetch mode needs:
- *   GHOST_ADMIN_API_URL=https://enaip.ghost.io
+ *   GHOST_ADMIN_API_URL=https://en.blog.themarfa.name
  *   GHOST_ADMIN_API_KEY=<id>:<secret>
  *
  * Import the .artrans.json in Artalk Dashboard → Migration, target site

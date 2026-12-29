@@ -3,7 +3,7 @@
  * Re-upload feature images as real .jpg and set post og_image/twitter_image.
  * Telegram WebpageBot rejects JPEG bytes served under a .png URL (Ghost format=jpeg keeps the extension).
  *
- * Needs: GHOST_ADMIN_API_URL (*.ghost.io), GHOST_ADMIN_API_KEY (id:secret)
+ * Needs: GHOST_ADMIN_API_URL (self-hosted blog host), GHOST_ADMIN_API_KEY (id:secret)
  *
  * Usage:
  *   node scripts/fix-telegram-og-images.js --slugs slug-a,slug-b
@@ -191,8 +191,8 @@ async function main() {
   const apiUrl = process.env.GHOST_ADMIN_API_URL;
   const apiKey = process.env.GHOST_ADMIN_API_KEY;
   if (!apiUrl || !apiKey) throw new Error('Set GHOST_ADMIN_API_URL and GHOST_ADMIN_API_KEY');
-  if (!/\.ghost\.io/i.test(apiUrl)) {
-    console.warn('warning: Admin API URL should be *.ghost.io (custom domains drop Authorization)');
+  if (/\.ghost\.io/i.test(apiUrl)) {
+    console.warn('warning: Admin API URL still points at Ghost(Pro) *.ghost.io; use the self-hosted blog host');
   }
 
   let posts = [];

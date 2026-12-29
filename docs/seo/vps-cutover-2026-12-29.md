@@ -30,8 +30,29 @@ Origin before DNS, then public after DNS:
 - First DB + `content/` snapshot: VPS `/var/backups/ghost-themarfa/20261229T052328Z` and this Mac `~/Backups/ghost-themarfa/20261229T052328Z`. Daily VPS dump at 03:20 UTC, keep 3. The Mac copy is the off-site copy; pull a newer snapshot after the nightly dump if the Mac was off.
 - Both Ghost owners use one shared admin password. It is stored in the local gitignored `.env`, not in git.
 
-## Still open
+## SMTP and theme deploy — 2026-12-29 afternoon
 
-- SMTP is Mailpit. Public reading works; member/staff mail does not leave the VPS.
+Hostkey opened outbound 465/587. Both Ghosts now send transactional mail through Zoho `smtp.zoho.com:465`, From `biz@themarfa.name`. Mailpit is unused leftover.
+
+Checks: RU and EN containers accepted mail with `250 2.0.0 Message received`. Staff sign-in on both admins issued the 6-digit device verification email.
+
+GitHub theme deploy had still targeted Ghost(Pro) (`*.ghost.io` Admin API). The live VPS theme was still `25.12.2026, 11:12`. Current `joben` was uploaded to both VPS Ghosts. Repo secrets now point at `https://blog.themarfa.name` and `https://en.blog.themarfa.name` with the VPS integration **GitHub Theme Deploy**.
+
+PingZen monitors: RU `95751`, EN `95752`.
+
+## Migration complete — 2026-12-29
+
+The VPS cutover is finished. Public sites, Admin API, theme deploy, and companion services use the self-hosted blogs.
+
+- Newsletters are fully off: both Ghost newsletters archived, `subscribe_on_signup=0`, `editor_default_email_recipients=disabled`. Transactional SMTP stays for staff/member magic links.
+- Public member signup is invite-only (`members_signup_access=invite`). Theme `/signup/` and leftover subscribe forms no longer collect emails; existing members still sign in.
+- [Marfa/ghost_email](https://github.com/Marfa/ghost_email) **Weekly digest** is `disabled_manually`.
+- [Marfa/ghost-text-prepper](https://github.com/Marfa/ghost-text-prepper) `GHOST_URL` / Admin key point at `https://blog.themarfa.name`.
+- [Marfa/ghost_translator](https://github.com/Marfa/ghost_translator) VPS `.env` uses `https://blog.themarfa.name/` and `https://en.blog.themarfa.name/`. RU webhooks `post.published` and `post.published.edited` target `https://ghost-translator.themarfa.name/webhook/ghost`.
+
+## After cutover
+
+- Ghost(Pro) `test1574.ghost.io` / `enaip.ghost.io` still answer Admin API. Public HTML on those hosts redirects to the VPS blogs. Cancel Pro after confirming nothing else writes there.
 - `en.blog` stays grey until an edge cert exists (Advanced Certificate / Total TLS, or another hostname plan).
 - Do not submit Ghost `sitemap.xml`. Keep user-added `sitemap-posts.xml` and `sitemap-pages.xml` in GSC and Yandex.
+- SSH still allows root and password login; UFW is not installed.
