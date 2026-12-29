@@ -143,11 +143,6 @@
         "type": "text",
         "group": "homepage"
       },
-      "hero_form": {
-        "type": "boolean",
-        "default": false,
-        "group": "homepage"
-      },
       "hero_stats": {
         "type": "boolean",
         "default": false,
