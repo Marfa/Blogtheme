@@ -1,16 +1,17 @@
 /**
- * Ghost CDN image failover: try storage.ghost.io first; on error use
- * feeds.themarfa.name/gimg (live VPS path), then img.themarfa.name when DNS exists.
- * Paste into Ghost Admin → Settings → Code injection → Site Footer.
+ * Rewrite leftover storage.ghost.io image URLs to the locale Ghost host.
+ * If that request fails, retry the same path on img.themarfa.name.
+ * Live pages use the inline copy in default.hbs; this file is the source reference.
  */
 (function () {
-  var ORIGIN = "https://storage.ghost.io";
-  var PROXY = "https://feeds.themarfa.name/gimg";
-  var PROXY_FALLBACK = "https://img.themarfa.name";
-  var FLAG = "ghostImgProxyBase";
-  var ATTR = "data-ghost-img-proxy";
+  var CDN = "https://storage.ghost.io";
+  var RU_PREFIX = CDN + "/c/71/cf/71cf070c-b8aa-467e-9efd-cf18f7dcf253";
+  var EN_PREFIX = CDN + "/c/31/c7/31c7da9c-f519-464c-9a3b-2d4144b557a6";
+  var RU_HOST = "https://blog.themarfa.name";
+  var EN_HOST = "https://en.blog.themarfa.name";
+  var PROXY = "https://img.themarfa.name";
+  var ATTR = "data-ghost-img-local";
 
-  /** True when url is prefix plus end or a URL boundary (/ ? #). */
   function urlHasPrefix(url, prefix) {
     if (!url || url.indexOf(prefix) !== 0) return false;
     if (url.length === prefix.length) return true;
@@ -18,162 +19,101 @@
     return c === "/" || c === "?" || c === "#";
   }
 
-  function srcsetHasPrefix(srcset, prefix) {
-    if (!srcset) return false;
-    var parts = srcset.split(",");
-    for (var i = 0; i < parts.length; i++) {
-      var u = parts[i].trim().split(/\s+/)[0];
-      if (urlHasPrefix(u, prefix)) return true;
-    }
-    return false;
-  }
-
-  function getActiveProxy() {
-    try {
-      var v = sessionStorage.getItem(FLAG);
-      if (v === PROXY || v === PROXY_FALLBACK) return v;
-    } catch (e) {
-      /* ignore */
-    }
-    return null;
-  }
-
-  function setActiveProxy(base) {
-    try {
-      sessionStorage.setItem(FLAG, base);
-    } catch (e) {
-      /* ignore */
-    }
-  }
-
-  function stripKnownProxy(url) {
-    if (urlHasPrefix(url, PROXY_FALLBACK)) return ORIGIN + url.slice(PROXY_FALLBACK.length);
-    if (urlHasPrefix(url, PROXY)) return ORIGIN + url.slice(PROXY.length);
+  function toLocal(url) {
+    if (!url) return url;
+    if (urlHasPrefix(url, RU_PREFIX)) return RU_HOST + url.slice(RU_PREFIX.length);
+    if (urlHasPrefix(url, EN_PREFIX)) return EN_HOST + url.slice(EN_PREFIX.length);
+    if (urlHasPrefix(url, CDN)) return PROXY + url.slice(CDN.length);
     return url;
   }
 
-  function toProxy(url, base) {
+  function toProxy(url) {
     if (!url) return url;
-    var originUrl = stripKnownProxy(url);
-    if (!urlHasPrefix(originUrl, ORIGIN)) return url;
-    return base + originUrl.slice(ORIGIN.length);
+    if (urlHasPrefix(url, RU_HOST)) return PROXY + url.slice(RU_HOST.length);
+    if (urlHasPrefix(url, EN_HOST)) return PROXY + url.slice(EN_HOST.length);
+    if (urlHasPrefix(url, CDN)) return PROXY + url.slice(CDN.length);
+    return url;
   }
 
-  function rewriteSrcset(srcset, base) {
+  function rewriteSrcset(srcset, mapFn) {
     if (!srcset) return srcset;
     return srcset
       .split(",")
       .map(function (part) {
         var bits = part.trim().split(/\s+/);
         if (!bits.length) return part;
-        bits[0] = toProxy(bits[0], base);
+        bits[0] = mapFn(bits[0]);
         return bits.join(" ");
       })
       .join(", ");
   }
 
-  function applyProxyToImg(img, base) {
-    if (!img) return;
-    base = base || getActiveProxy();
-    if (!base) return;
-    var src = img.getAttribute("src") || "";
-    var srcset = img.getAttribute("srcset") || "";
-    var current = img.currentSrc || src;
-    var involved =
-      urlHasPrefix(current, ORIGIN) ||
-      urlHasPrefix(src, ORIGIN) ||
-      srcsetHasPrefix(srcset, ORIGIN) ||
-      urlHasPrefix(current, PROXY) ||
-      urlHasPrefix(src, PROXY) ||
-      urlHasPrefix(current, PROXY_FALLBACK) ||
-      urlHasPrefix(src, PROXY_FALLBACK) ||
-      srcsetHasPrefix(srcset, PROXY) ||
-      srcsetHasPrefix(srcset, PROXY_FALLBACK);
-    if (!involved) return;
-    img.setAttribute(ATTR, base);
-    if (src) img.setAttribute("src", toProxy(src, base));
-    if (srcset) img.setAttribute("srcset", rewriteSrcset(srcset, base));
-  }
-
-  function applyProxyToSource(el, base) {
-    if (!el) return;
-    base = base || getActiveProxy();
-    if (!base) return;
-    var srcset = el.getAttribute("srcset") || "";
-    if (
-      !srcsetHasPrefix(srcset, ORIGIN) &&
-      !srcsetHasPrefix(srcset, PROXY) &&
-      !srcsetHasPrefix(srcset, PROXY_FALLBACK)
-    ) {
-      return;
+  function srcsetNeeds(srcset, mapFn) {
+    if (!srcset) return false;
+    var parts = srcset.split(",");
+    for (var i = 0; i < parts.length; i++) {
+      var u = parts[i].trim().split(/\s+/)[0];
+      if (mapFn(u) !== u) return true;
     }
-    el.setAttribute(ATTR, base);
-    el.setAttribute("srcset", rewriteSrcset(srcset, base));
+    return false;
   }
 
-  function rewriteAll(base) {
-    base = base || getActiveProxy();
-    if (!base) return;
-    var imgs = document.querySelectorAll("img");
-    for (var i = 0; i < imgs.length; i++) applyProxyToImg(imgs[i], base);
-    var sources = document.querySelectorAll("source[srcset]");
-    for (var j = 0; j < sources.length; j++) applyProxyToSource(sources[j], base);
+  function apply(el, mapFn) {
+    if (!el) return;
+    var src = el.getAttribute("src") || "";
+    var srcset = el.getAttribute("srcset") || "";
+    var changed = false;
+    if (src && mapFn(src) !== src) {
+      el.setAttribute("src", mapFn(src));
+      changed = true;
+    }
+    if (srcset && srcsetNeeds(srcset, mapFn)) {
+      el.setAttribute("srcset", rewriteSrcset(srcset, mapFn));
+      changed = true;
+    }
+    if (changed) el.setAttribute(ATTR, "1");
+  }
+
+  function rewriteTree(root, mapFn) {
+    if (!root || root.nodeType !== 1) return;
+    if (root.tagName === "IMG" || root.tagName === "SOURCE") apply(root, mapFn);
+    if (!root.querySelectorAll) return;
+    var imgs = root.querySelectorAll("img, source[srcset]");
+    for (var i = 0; i < imgs.length; i++) apply(imgs[i], mapFn);
   }
 
   function onError(ev) {
     var t = ev.target;
-    if (!t || t.tagName !== "IMG") return;
-    var probe = t.currentSrc || t.getAttribute("src") || "";
-
-    if (urlHasPrefix(probe, ORIGIN)) {
-      setActiveProxy(PROXY);
-      t.removeAttribute(ATTR);
-      applyProxyToImg(t, PROXY);
-      rewriteAll(PROXY);
-      return;
-    }
-
-    if (urlHasPrefix(probe, PROXY) && !urlHasPrefix(probe, PROXY_FALLBACK)) {
-      setActiveProxy(PROXY_FALLBACK);
-      t.removeAttribute(ATTR);
-      applyProxyToImg(t, PROXY_FALLBACK);
-      rewriteAll(PROXY_FALLBACK);
+    if (!t || (t.tagName !== "IMG" && t.tagName !== "SOURCE")) return;
+    var probe = t.currentSrc || t.getAttribute("src") || t.getAttribute("srcset") || "";
+    if (urlHasPrefix(probe, PROXY)) return;
+    if (
+      urlHasPrefix(probe, RU_HOST + "/content/") ||
+      urlHasPrefix(probe, EN_HOST + "/content/") ||
+      urlHasPrefix(probe, CDN) ||
+      t.getAttribute(ATTR) === "1"
+    ) {
+      apply(t, toProxy);
     }
   }
 
   document.addEventListener("error", onError, true);
 
-  var existing = getActiveProxy();
-  if (existing) {
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", function () {
-        rewriteAll(existing);
-      });
-    } else {
-      rewriteAll(existing);
-    }
-  }
-
   if (typeof MutationObserver !== "undefined") {
     var obs = new MutationObserver(function (mutations) {
-      var base = getActiveProxy();
-      if (!base) return;
       for (var i = 0; i < mutations.length; i++) {
         var nodes = mutations[i].addedNodes;
-        for (var j = 0; j < nodes.length; j++) {
-          var n = nodes[j];
-          if (n.nodeType !== 1) continue;
-          if (n.tagName === "IMG") applyProxyToImg(n, base);
-          if (n.tagName === "SOURCE") applyProxyToSource(n, base);
-          if (n.querySelectorAll) {
-            var imgs = n.querySelectorAll("img");
-            for (var k = 0; k < imgs.length; k++) applyProxyToImg(imgs[k], base);
-            var sources = n.querySelectorAll("source[srcset]");
-            for (var m = 0; m < sources.length; m++) applyProxyToSource(sources[m], base);
-          }
-        }
+        for (var j = 0; j < nodes.length; j++) rewriteTree(nodes[j], toLocal);
       }
     });
     obs.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      rewriteTree(document.documentElement, toLocal);
+    });
+  } else {
+    rewriteTree(document.documentElement, toLocal);
   }
 })();
